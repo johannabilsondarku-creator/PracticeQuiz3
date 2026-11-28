@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="An interactive 3D model of the Solar System.">
+  <title>Our Solar System | Interactive 3D</title>
+  <script src="script/aframe.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #020817; color: #fff; font-family: Arial, sans-serif; }
+    a-scene { position: fixed; inset: 0; }
+    .hud { position: fixed; z-index: 5; top: 18px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+    .heading { padding: 13px 16px; border: 1px solid #ffffff30; border-radius: 12px; background: #06132cbb; backdrop-filter: blur(8px); }
+    h1 { margin: 0 0 5px; font-size: clamp(18px, 2.5vw, 27px); letter-spacing: .08em; }
+    .sub { color: #b8c8e8; font-size: 12px; }
+    .controls { pointer-events: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    button { color: #eaf2ff; background: #10264cdd; border: 1px solid #7896c8; border-radius: 8px; padding: 10px 13px; cursor: pointer; font-weight: 600; }
+    button:hover, button.active { background: #24518c; }
+    .hint { position: fixed; z-index: 5; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 9px 13px; border-radius: 20px; background: #06132cbb; border: 1px solid #ffffff30; color: #cbd8ef; font-size: 12px; text-align: center; white-space: nowrap; pointer-events: none; }
+    @media (max-width: 600px) { .hud { top: 10px; left: 10px; right: 10px; gap: 8px; flex-direction: column; } .controls { justify-content: flex-start; } button { padding: 8px 10px; font-size: 12px; } .hint { bottom: 8px; width: calc(100% - 20px); white-space: normal; } }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="heading">
+      <h1>THE SOLAR SYSTEM</h1>
+      <div class="sub">Explore the Sun, eight planets and their orbits</div>
+    </div>
+    <div class="controls">
+      <button id="pauseBtn" type="button">Pause orbits</button>
+      <button id="speedBtn" type="button">Speed: 1×</button>
+      <button id="labelsBtn" type="button" class="active">Hide labels</button>
+      <button id="resetBtn" type="button">Reset view</button>
+    </div>
+  </div>
+
+  <a-scene renderer="antialias: true; colorManagement: true" background="color: #020817"
+           vr-mode-ui="enabled: false" loading-screen="enabled: false">
+    <a-assets>
+      <img id="sunTex" src="texture/2k_sun.jpg">
+      <img id="mercuryTex" src="texture/2k_mercury.jpg">
+      <img id="venusTex" src="texture/2k_venus_surface.jpg">
+      <img id="earthTex" src="texture/2k_earth_daymap.jpg">
+      <img id="moonTex" src="texture/2k_moon.jpg">
+      <img id="marsTex" src="texture/2k_mars.jpg">
+      <img id="jupiterTex" src="texture/2k_jupiter.jpg">
+      <img id="saturnTex" src="texture/2k_saturn.jpg">
+      <img id="saturnRing" src="texture/2k_saturn_ring_alpha.png">
+      <img id="uranusTex" src="texture/2k_uranus.jpg">
+      <img id="neptuneTex" src="texture/2k_neptune.jpg">
+      <img id="starsTex" src="texture/2k_stars.jpg">
+    </a-assets>
+
+    <a-sky color="#020817"></a-sky>
+    <a-entity light="type: ambient; color: #9bb9ff; intensity: 0.65"></a-entity>
+    <a-entity light="type: point; color: #fff1c2; intensity: 2.2; distance: 90" position="0 0 2"></a-entity>
+
+    <!-- Orbital paths -->
+    <a-entity id="orbits" rotation="0 0 0">
+      <a-torus radius="3.1" radius-tubular="0.012" segments-tubular="180" material="color: #526b9b; opacity: .55; transparent: true"></a-torus>
+      <a-torus radius="4.5" radius-tubular="0.012" segments-tubular="180" material="color: #526b9b; opacity: .55; transparent: true"></a-torus>
+      <a-torus radius="6.0" radius-tubular="0.012" segments-tubular="180" material="color: #526b9b; opacity: .55; transparent: true"></a-torus>
+      <a-torus radius="7.7" radius-tubular="0.012" segments-tubular="180" material="color: #526b9b; opacity: .55; transparent: true"></a-torus>
+      <a-torus radius="10.2" radius-tubular="0.012" segments-tubular="180" material="color: #526b9b; opacity: .55; transparent: true"></a-torus>
+      <a-torus radius="13.0" radius-tubular="0.012" segments-tubular="180" material="color: #526b9b; opacity: .55; transparent: true"></a-torus>
+      <a-torus radius="16.0" radius-tubular="0.012" segments-tubular="180" material="color: #526b9b; opacity: .55; transparent: true"></a-torus>
+      <a-torus radius="19.0" radius-tubular="0.012" segments-tubular="180" material="color: #526b9b; opacity: .55; transparent: true"></a-torus>
+    </a-entity>
+
+    <!-- Sun -->
+    <a-sphere id="sun" radius="1.45" position="0 0 0" material="src: #sunTex; shader: standard; emissive: #ff8b22; emissiveIntensity: .55"
+              segments-width="64" segments-height="64"></a-sphere>
+    <a-text value="SUN" position="0 -1.95 0.2" align="center" color="#fff2c9" width="4" side="double"></a-text>
+
+    <!-- Each planet is placed on its own orbit. The parent entity rotates at a unique speed. -->
+    <a-entity id="mercuryOrbit" position="0 0 0" rotation="0 0 0">
+      <a-sphere radius=".23" position="3.1 0 0" material="src: #mercuryTex; roughness: 1" segments-width="48" segments-height="48"></a-sphere>
+      <a-text class="planet-label" value="MERCURY" position="3.1 -.55 .1" align="center" color="#fff" width="3" side="double"></a-text>
+    </a-entity>
+    <a-entity id="venusOrbit" position="0 0 0" rotation="0 0 0">
+      <a-sphere radius=".42" position="4.5 0 0" material="src: #venusTex; roughness: 1" segments-width="48" segments-height="48"></a-sphere>
+      <a-text class="planet-label" value="VENUS" position="4.5 -.75 .1" align="center" color="#fff" width="3" side="double"></a-text>
+    </a-entity>
+    <a-entity id="earthOrbit" position="0 0 0" rotation="0 0 0">
+      <a-sphere radius=".46" position="6 0 0" material="src: #earthTex; roughness: 1" segments-width="64" segments-height="64"></a-sphere>
+      <a-entity id="moonOrbit" position="6 0 0">
+        <a-sphere radius=".14" position=".72 .28 .25" material="src: #moonTex" segments-width="32" segments-height="32"></a-sphere>
+      </a-entity>
+      <a-text class="planet-label" value="EARTH" position="6 -.78 .1" align="center" color="#fff" width="3" side="double"></a-text>
+      <a-text class="planet-label" value="MOON" position="6.75 .48 .35" align="center" color="#dce6f8" width="2" side="double"></a-text>
+    </a-entity>
+    <a-entity id="marsOrbit" position="0 0 0" rotation="0 0 0">
+      <a-sphere radius=".32" position="7.7 0 0" material="src: #marsTex" segments-width="48" segments-height="48"></a-sphere>
+      <a-text class="planet-label" value="MARS" position="7.7 -.65 .1" align="center" color="#fff" width="3" side="double"></a-text>
+    </a-entity>
+    <a-entity id="jupiterOrbit" position="0 0 0" rotation="0 0 0">
+      <a-sphere radius="1.02" position="10.2 0 0" material="src: #jupiterTex" segments-width="64" segments-height="64"></a-sphere>
+      <a-text class="planet-label" value="JUPITER" position="10.2 -1.35 .1" align="center" color="#fff" width="3.5" side="double"></a-text>
+    </a-entity>
+    <a-entity id="saturnOrbit" position="0 0 0" rotation="0 0 0">
+      <a-sphere radius=".82" position="13 0 0" material="src: #saturnTex" segments-width="64" segments-height="64"></a-sphere>
+      <a-ring position="13 0 .04" rotation="0 0 0" radius-inner="1.02" radius-outer="1.42" material="src: #saturnRing; transparent: true; side: double; opacity: .9"></a-ring>
+      <a-text class="planet-label" value="SATURN" position="13 -1.55 .1" align="center" color="#fff" width="3.5" side="double"></a-text>
+    </a-entity>
+    <a-entity id="uranusOrbit" position="0 0 0" rotation="0 0 0">
+      <a-sphere radius=".65" position="16 0 0" material="src: #uranusTex" segments-width="56" segments-height="56"></a-sphere>
+      <a-text class="planet-label" value="URANUS" position="16 -1.05 .1" align="center" color="#fff" width="3.5" side="double"></a-text>
+    </a-entity>
+    <a-entity id="neptuneOrbit" position="0 0 0" rotation="0 0 0">
+      <a-sphere radius=".62" position="19 0 0" material="src: #neptuneTex" segments-width="56" segments-height="56"></a-sphere>
+      <a-text class="planet-label" value="NEPTUNE" position="19 -1.05 .1" align="center" color="#fff" width="3.5" side="double"></a-text>
+    </a-entity>
+
+    <a-entity camera="active: true; fov: 48" position="0 0 30" look-controls="enabled: true"
+              wasd-controls="enabled: false" ></a-entity>
+  </a-scene>
+  <div class="hint">Drag to look around · Scroll to zoom · Planets orbit at different speeds</div>
+
+  <script>
+    (function () {
+      const speeds = {
+        mercuryOrbit: 0.085, venusOrbit: 0.062, earthOrbit: 0.052,
+        marsOrbit: 0.042, jupiterOrbit: 0.023, saturnOrbit: 0.017,
+        uranusOrbit: 0.012, neptuneOrbit: 0.009
+      };
+      let paused = false, multiplier = 1, labelsVisible = true;
+      const orbits = Object.keys(speeds);
+      const pauseBtn = document.getElementById('pauseBtn');
+      const speedBtn = document.getElementById('speedBtn');
+      const labelsBtn = document.getElementById('labelsBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const scene = document.querySelector('a-scene');
+      const camera = document.querySelector('[camera]');
+      window.addEventListener('wheel', function (event) {
+        const z = camera.object3D.position.z;
+        camera.object3D.position.z = Math.max(17, Math.min(44, z + event.deltaY * 0.018));
+      }, { passive: true });
+
+      function animate() {
+        if (!paused) {
+          orbits.forEach(function (id) {
+            const el = document.getElementById(id);
+            const r = el.object3D.rotation;
+            r.z += speeds[id] * multiplier * 0.016;
+          });
+          const moon = document.getElementById('moonOrbit');
+          if (moon) moon.object3D.rotation.z += 0.8 * multiplier * 0.016;
+        }
+        requestAnimationFrame(animate);
+      }
+      pauseBtn.addEventListener('click', function () {
+        paused = !paused;
+        pauseBtn.textContent = paused ? 'Resume orbits' : 'Pause orbits';
+      });
+      speedBtn.addEventListener('click', function () {
+        multiplier = multiplier === 1 ? 2 : multiplier === 2 ? 4 : 1;
+        speedBtn.textContent = 'Speed: ' + multiplier + '×';
+      });
+      labelsBtn.addEventListener('click', function () {
+        labelsVisible = !labelsVisible;
+        document.querySelectorAll('.planet-label').forEach(el => el.setAttribute('visible', labelsVisible));
+        labelsBtn.textContent = labelsVisible ? 'Hide labels' : 'Show labels';
+        labelsBtn.classList.toggle('active', labelsVisible);
+      });
+      resetBtn.addEventListener('click', function () {
+        camera.setAttribute('position', '0 0 30');
+        camera.setAttribute('rotation', '0 0 0');
+        orbits.forEach(id => document.getElementById(id).object3D.rotation.set(0, 0, 0));
+      });
+      scene.addEventListener('loaded', animate);
+    })();
+  </script>
+</body>
+</html>
